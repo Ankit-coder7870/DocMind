@@ -1,6 +1,7 @@
 package com.doc.controller;
 
 import com.doc.dto.ApiResponse;
+import com.doc.dto.DocumentMetaDataDto;
 import com.doc.dto.DocumentResponseDto;
 import com.doc.repository.DocumentMetaDataRepo;
 import com.doc.service.DocumentMetaDataService;
@@ -10,14 +11,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @RequestMapping("/api/v1/documents")
 @RestController
@@ -75,4 +74,53 @@ public class DocumentController {
                     );
 
     }
+
+    //list all uploaded documents
+    @GetMapping
+    @Operation(summary = "List all uploaded documents and their indexing status")
+    public ResponseEntity<ApiResponse<List<DocumentMetaDataDto>>> getAllDocuments(){
+        java.util.List<DocumentMetaDataDto> documents =documentService.getAllDocuments();
+        return ResponseEntity.ok(
+                ApiResponse.<List<DocumentMetaDataDto>>
+                                builder()
+                        .message("All documents is here")
+                        .success(true)
+                        .timestamp(LocalDateTime.now())
+                        .data(documents)
+                        .build()
+        );
+    }
+
+    @GetMapping("{/id}")
+    @Operation(summary = "Get metadata of a specific document by ID")
+    public ResponseEntity<ApiResponse<DocumentMetaDataDto>> getDocumentsById(@PathVariable UUID id){
+        DocumentMetaDataDto document = documentService.getDocumentById(id);
+        return ResponseEntity.ok(
+                ApiResponse.<DocumentMetaDataDto>
+                                builder()
+                        .message("Single document is here")
+                        .success(true)
+                        .timestamp(LocalDateTime.now())
+                        .data(document)
+                        .build()
+        );
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a document and purge its vector embeddings from vector store")
+    public ResponseEntity<ApiResponse<Void>> deleteDocument(@PathVariable UUID id) {
+        documentService.deleteDocument(id);
+        return ResponseEntity.ok(
+                ApiResponse.<Void>
+                                builder()
+                        .message("Document deleted successfully")
+                        .success(true)
+                        .timestamp(LocalDateTime.now())
+                        .data(null)
+                        .build()
+        );
+    }
+
+
+
 }
