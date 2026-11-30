@@ -66,7 +66,7 @@ public class DocumentController {
                     .body(
                             ApiResponse.<List<DocumentResponseDto>>
                                     builder()
-                                    .message("Document deleted successfully")
+                                    .message("Document uploaded successfully")
                                     .success(true)
                                     .timestamp(LocalDateTime.now())
                                     .data(responseDtos)
@@ -91,7 +91,7 @@ public class DocumentController {
         );
     }
 
-    @GetMapping("{/id}")
+    @GetMapping("/{id}")
     @Operation(summary = "Get metadata of a specific document by ID")
     public ResponseEntity<ApiResponse<DocumentMetaDataDto>> getDocumentsById(@PathVariable UUID id){
         DocumentMetaDataDto document = documentService.getDocumentById(id);

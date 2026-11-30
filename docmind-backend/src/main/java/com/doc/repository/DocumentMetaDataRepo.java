@@ -1,6 +1,7 @@
 package com.doc.repository;
 
 
+import com.doc.dto.DocumentMetaDataDto;
 import com.doc.entity.DocumentMetaData;
 import com.doc.entity.DocumentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;

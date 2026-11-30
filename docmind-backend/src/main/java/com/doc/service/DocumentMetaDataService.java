@@ -4,6 +4,7 @@ import com.doc.dto.DocumentMetaDataDto;
 import com.doc.dto.DocumentResponseDto;
 import com.doc.entity.DocumentMetaData;
 import com.doc.entity.DocumentStatus;
+import com.doc.exception.DocumentProcessingException;
 import com.doc.exception.ResourceNotFoundException;
 import com.doc.repository.DocumentMetaDataRepo;
 import lombok.RequiredArgsConstructor;
@@ -46,13 +47,21 @@ public class DocumentMetaDataService {
                 .build();
 
         //save the document metadata
-          documentMetaData = documentMetaDataRepo.save(documentMetaData);
+        documentMetaData = documentMetaDataRepo.save(documentMetaData);
+        List<Document> parseDocs = null;
+        int chunkCreated = 0;
 
-         //parse the file
-        List<Document> parseDocs = parseService.parse(file);
+        try {
+            //parse the file
+            parseDocs = parseService.parse(file);
 
-        //ingest service
-        int chunkCreated = ingestService.ingest(documentMetaData,parseDocs);
+            //ingest service
+            chunkCreated = ingestService.ingest(documentMetaData, parseDocs);
+        } catch (DocumentProcessingException e) {
+            log.info("Document metadata deleting due to fail processing");
+            documentMetaDataRepo.delete(documentMetaData);
+            throw e;
+        }
 
 
         return DocumentResponseDto.builder()
@@ -80,12 +89,12 @@ public class DocumentMetaDataService {
 
     public List<DocumentMetaDataDto> getAllDocuments() {
         List<DocumentMetaData> allDocuments = documentMetaDataRepo.findAllByOrderByCreatedAtDesc();
-       return allDocuments.stream().map(documentMetaData -> modelMapper.map(documentMetaData, DocumentMetaDataDto.class));
+        return allDocuments.stream().map(documentMetaData -> modelMapper.map(documentMetaData, DocumentMetaDataDto.class)).toList();
     }
 
     public DocumentMetaDataDto getDocumentById(UUID id) {
-       DocumentMetaData document = documentMetaDataRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Document with given id not found !!"));
-       return  modelMapper.map(document, DocumentMetaDataDto.class);
+        DocumentMetaData document = documentMetaDataRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Document with given id not found !!"));
+        return modelMapper.map(document, DocumentMetaDataDto.class);
     }
 
 
@@ -93,9 +102,9 @@ public class DocumentMetaDataService {
         DocumentMetaData documentMetaData = documentMetaDataRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Document with given id not found !!"));
 
         documentMetaDataRepo.delete(documentMetaData);
-        try{
+        try {
             String deleteVectorsSql = "DELETE FROM vector_store WHERE metadata->>'documentId' = ?";
-            int deletedCount = jdbcTemplate.update(deleteVectorsSql,id.toString());
+            int deletedCount = jdbcTemplate.update(deleteVectorsSql, id.toString());
             log.info("Deleted {} vector chunks for document id {} ", deletedCount, id);
         } catch (Exception e) {
             log.warn("cloud not delete vectors from vector store directly: {}", e.getMessage());
