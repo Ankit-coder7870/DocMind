@@ -68,3 +68,8 @@ app:
     allowed-origins: "*"
     allowed-methods: GET,POST,PUT,DELETE,OPTIONS
     allowed-headers: "*"
+
+jwt:
+  secret: ${JWT_SECRET:sdafasfasfasdhfojhafydyhcapfdaDHAfbashfabfashfasbfshfdasfhqf}
+  expiration: 3600000
+  issuer: "Doc-Mind"
