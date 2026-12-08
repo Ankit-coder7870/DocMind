@@ -22,5 +22,4 @@ public class SearchRequestDto {
     private  Double similaritySearch;
 
 
-
 }
