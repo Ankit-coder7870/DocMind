@@ -7,7 +7,6 @@ import com.doc.entity.User;
 import com.doc.repository.UserRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.modelmapper.ModelMapper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +16,7 @@ public class UserService {
 
     private final UserRepository userRepo;
     private final PasswordEncoder passwordEncoder;
-    private final ModelMapper modelMapper;
+
 
     public UserDto registerUser(@Valid RegisterUserRequest registerUserRequest){
 
@@ -25,7 +24,7 @@ public class UserService {
         if(registerUserRequest.username().isBlank()){
             throw new IllegalArgumentException("Username cannot be blank");
         }
-        if(userRepo.existsByUsername(registerUserRequest.username())){
+        if(userRepo.existsByUserName(registerUserRequest.username())){
             throw new IllegalArgumentException("Username already exists");
         }
 
@@ -36,6 +35,6 @@ public class UserService {
         user.setRole(Role.User);
 
         User savedUser = userRepo.save(user);
-        return modelMapper.map(savedUser,UserDto.class);
+        return new UserDto(savedUser.getId(), savedUser.getUserName(), savedUser.getEmail(), savedUser.getRole());
     }
 }

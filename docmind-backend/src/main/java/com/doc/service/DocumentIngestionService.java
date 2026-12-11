@@ -29,9 +29,9 @@ public class DocumentIngestionService {
     private final AppProperties appProperties;
 
     public int ingest(DocumentMetaData metadata, List<Document> parseDocs) {
-        log.info("Ingesting document [id={}, name={}, pages={}]", metadata.getId(),metadata.getFilename(), metadata.getFileSize());
+        log.info("Ingesting document [id={}, name={}, pages={}]", metadata.getId(), metadata.getFilename(), metadata.getFileSize());
 
-        try{
+        try {
             metadata.setStatus(DocumentStatus.PROCESSING);
             metadata.setTotalPages(parseDocs.size());
 
@@ -46,7 +46,7 @@ public class DocumentIngestionService {
 
             List<Document> chunks = tokenTextSplitter.apply(parseDocs);
 
-            if(chunks.isEmpty()){
+            if (chunks.isEmpty()) {
                 metadata.setStatus(DocumentStatus.FAILED);
                 metadata.setErrorMessage("Document appears to be empty or unscannable");
                 documentMetaDataRepo.save(metadata);
@@ -56,13 +56,16 @@ public class DocumentIngestionService {
             //  2. Meta data enrichment on each chunk
 
             List<Document> enrichedChunks = new ArrayList<>();
-            for(int i = 0; i < chunks.size(); i++){
+            for (int i = 0; i < chunks.size(); i++) {
                 Document chunk = chunks.get(i);
-                Map<String,Object> enrichedMetadata = new HashMap<>(chunk.getMetadata());
+                Map<String, Object> enrichedMetadata = new HashMap<>(chunk.getMetadata());
                 enrichedMetadata.put("documentId", metadata.getId().toString());
                 enrichedMetadata.put("fileName", metadata.getFilename());
                 enrichedMetadata.put("contentType", metadata.getContentType());
                 enrichedMetadata.put("chunkIndex", i);
+
+                //  this step is very important for user based document
+                enrichedMetadata.put("userId", metadata.getUser().getId().toString());
 
                 Object pageNumber = chunk.getMetadata().get("page_number");
                 if (pageNumber == null) {
@@ -74,7 +77,7 @@ public class DocumentIngestionService {
                     enrichedMetadata.put("pageNumber", pageNumber);
                 }
 
-                Document enrichedDoc = new Document(chunk.getText(),enrichedMetadata);
+                Document enrichedDoc = new Document(chunk.getText(), enrichedMetadata);
                 enrichedChunks.add(enrichedDoc);
             }
 

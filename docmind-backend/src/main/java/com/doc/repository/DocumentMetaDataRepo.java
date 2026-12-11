@@ -1,9 +1,10 @@
 package com.doc.repository;
 
 
-import com.doc.dto.DocumentMetaDataDto;
+
 import com.doc.entity.DocumentMetaData;
 import com.doc.entity.DocumentStatus;
+import com.doc.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -13,4 +14,5 @@ public interface DocumentMetaDataRepo extends JpaRepository<DocumentMetaData, UU
 
     public List<DocumentMetaData> findAllByOrderByCreatedAtDesc();
     public List<DocumentMetaData> findByStatus(DocumentStatus status);
+    List<DocumentMetaData> findByUserOrderByCreatedAtDesc(User user);
 }

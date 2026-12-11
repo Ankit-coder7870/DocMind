@@ -2,6 +2,11 @@ package com.doc.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.apache.tika.sax.Link;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -27,5 +32,8 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private  Role role;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<DocumentMetaData> documentMetaDataSet = new LinkedHashSet<>();
 
 }

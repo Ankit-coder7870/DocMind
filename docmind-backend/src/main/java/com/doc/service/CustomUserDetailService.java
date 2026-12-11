@@ -18,8 +18,8 @@ public class CustomUserDetailService implements UserDetailsService {
 
     //        This must be the own implementation
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-       Optional<User> user =  userRepo.findByUsername(username);
+    public UserDetails loadUserByUsername(String userName) throws UsernameNotFoundException {
+       Optional<User> user =  userRepo.findByUserName(userName);
        return new CustomUserDetail(user.orElseThrow(()-> new UsernameNotFoundException("Invalid username or password")));
     }
 }

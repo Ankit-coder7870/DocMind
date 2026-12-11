@@ -4,9 +4,11 @@ import com.doc.dto.DocumentMetaDataDto;
 import com.doc.dto.DocumentResponseDto;
 import com.doc.entity.DocumentMetaData;
 import com.doc.entity.DocumentStatus;
+import com.doc.entity.User;
 import com.doc.exception.DocumentProcessingException;
 import com.doc.exception.ResourceNotFoundException;
 import com.doc.repository.DocumentMetaDataRepo;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -33,7 +35,8 @@ public class DocumentMetaDataService {
     private final JdbcTemplate jdbcTemplate;
 
     //method to upload and parse document
-    public DocumentResponseDto UploadAndProcess(MultipartFile file) {
+    @Transactional
+    public DocumentResponseDto UploadAndProcess(MultipartFile file, User user) {
 
         String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "document";
         String contentType = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
@@ -42,6 +45,7 @@ public class DocumentMetaDataService {
         DocumentMetaData documentMetaData = DocumentMetaData.builder().filename(fileName).
                 contentType(contentType)
                 .fileSize(file.getSize())
+                .user(user)
                 .status(DocumentStatus.UPLOADING)
                 .createdAt(LocalDateTime.now())
                 .build();
@@ -70,16 +74,17 @@ public class DocumentMetaDataService {
                 .fileSize(documentMetaData.getFileSize())
                 .chunksCreated(chunkCreated)
                 .status(documentMetaData.getStatus())
+                .userId(user.getId())
                 .message("Document successfully processed and indexed")
                 .build();
     }
 
-    public List<DocumentResponseDto> uploadMultipleDocuments(List<MultipartFile> files) {
+    public List<DocumentResponseDto> uploadMultipleDocuments(List<MultipartFile> files,User user) {
 
         List<DocumentResponseDto> responseDtos = new ArrayList<>();
 
         for (MultipartFile file : files) {
-            DocumentResponseDto result = this.UploadAndProcess(file);
+            DocumentResponseDto result = this.UploadAndProcess(file,user);
             responseDtos.add(result);
         }
 
@@ -87,9 +92,18 @@ public class DocumentMetaDataService {
 
     }
 
+    //    to get all the documents: This method is useful for admin
     public List<DocumentMetaDataDto> getAllDocuments() {
         List<DocumentMetaData> allDocuments = documentMetaDataRepo.findAllByOrderByCreatedAtDesc();
         return allDocuments.stream().map(documentMetaData -> modelMapper.map(documentMetaData, DocumentMetaDataDto.class)).toList();
+    }
+
+    // to get all the documents based on user
+    public List<DocumentMetaDataDto> getAllDocumentsByUser(User user){
+
+        List<DocumentMetaData> documents = documentMetaDataRepo.findByUserOrderByCreatedAtDesc(user);
+        return documents.stream().map(documentMetaData -> modelMapper.map(documentMetaData, DocumentMetaDataDto.class)).toList();
+
     }
 
     public DocumentMetaDataDto getDocumentById(UUID id) {
@@ -98,10 +112,11 @@ public class DocumentMetaDataService {
     }
 
 
+    @Transactional
     public void deleteDocument(UUID id) {
-        DocumentMetaData documentMetaData = documentMetaDataRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Document with given id not found !!"));
+        DocumentMetaData documentMetadata = documentMetaDataRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Document with given id not found !!"));
 
-        documentMetaDataRepo.delete(documentMetaData);
+        documentMetaDataRepo.delete(documentMetadata);
         try {
             String deleteVectorsSql = "DELETE FROM vector_store WHERE metadata->>'documentId' = ?";
             int deletedCount = jdbcTemplate.update(deleteVectorsSql, id.toString());

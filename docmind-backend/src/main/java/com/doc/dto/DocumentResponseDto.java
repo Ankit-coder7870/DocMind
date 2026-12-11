@@ -18,4 +18,5 @@ public class DocumentResponseDto {
     private String message;
     private Integer chunksCreated;
     private DocumentStatus status;
+    private Long userId;
 }
